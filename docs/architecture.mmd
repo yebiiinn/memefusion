@@ -1,0 +1,111 @@
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#ff6b6b','primaryTextColor':'#fff','primaryBorderColor':'#7C0000','lineColor':'#F8B229','secondaryColor':'#4ecdc4','tertiaryColor':'#fff'}}}%%
+
+graph TB
+    subgraph "User Interface"
+        UI[Streamlit Frontend<br/>app/app.py]
+    end
+
+    subgraph "API Layer"
+        API[FastAPI Backend<br/>backend/main.py]
+        TR[Templates Router<br/>/templates]
+        SR[Swap Router<br/>/swap]
+    end
+
+    subgraph "Agent Pipeline"
+        PIPE[Pipeline Orchestrator<br/>agents/pipeline.py]
+        
+        subgraph "Agent 1: Selector"
+            A1[MemeSelector Agent<br/>agents/selector.py]
+            A1_IN[Input: user_hint]
+            A1_OUT[Output: template_id]
+        end
+        
+        subgraph "Agent 2: Locator"
+            A2[FaceLocator Agent<br/>agents/locator.py]
+            A2_IN[Input: template_path]
+            A2_OUT[Output: target_face]
+        end
+        
+        subgraph "Agent 3: Swap"
+            A3[FaceSwap Agent<br/>agents/faceswap.py]
+            A3_IN[Input: user_face,<br/>template_face]
+            A3_OUT[Output: swapped_image]
+        end
+        
+        subgraph "Agent 4: Finalizer"
+            A4[Finalizer Agent<br/>agents/finalizer.py]
+            A4_IN[Input: swapped_image,<br/>caption]
+            A4_OUT[Output: final_image]
+        end
+    end
+
+    subgraph "Tools & Models"
+        INSIGHT[InsightFace Loader<br/>tools/insight_loader.py]
+        IMGOPS[Image Operations<br/>tools/image_ops.py]
+        
+        subgraph "AI Models"
+            BUFFALO[buffalo_l<br/>Face Detection]
+            INSWAP[inswapper_128.onnx<br/>Face Swap]
+        end
+    end
+
+    subgraph "Data Storage"
+        TPL[(Template Images<br/>data/templates/)]
+        OUT[(Output Images<br/>outputs/)]
+    end
+
+    %% User Flow
+    UI -->|Upload Image + Hint| API
+    API --> TR
+    API --> SR
+    
+    %% API to Agents
+    SR -->|Execute Pipeline| PIPE
+    TR -->|List Templates| TPL
+    
+    %% Pipeline Flow
+    PIPE --> A1
+    A1_IN --> A1
+    A1 --> A1_OUT
+    A1_OUT -->|template_id| A2
+    
+    A2_IN --> A2
+    A2 --> A2_OUT
+    A2_OUT -->|target_face| A3
+    
+    A3_IN --> A3
+    A3 --> A3_OUT
+    A3_OUT -->|swapped_image| A4
+    
+    A4_IN --> A4
+    A4 --> A4_OUT
+    A4_OUT -->|final_image| PIPE
+    
+    %% Agents to Tools
+    A1 -.->|Select| TPL
+    A2 -.->|Load Models| INSIGHT
+    A3 -.->|Face Analysis| INSIGHT
+    A3 -.->|Swap Model| INSIGHT
+    A4 -.->|Add Caption/WM| IMGOPS
+    
+    %% Tools to Models
+    INSIGHT --> BUFFALO
+    INSIGHT --> INSWAP
+    
+    %% Output
+    PIPE -->|Save Result| OUT
+    OUT -->|Return Path| SR
+    SR -->|Response| API
+    API -->|Display| UI
+
+    %% Styling
+    classDef agentClass fill:#ff6b6b,stroke:#c92a2a,stroke-width:2px,color:#fff
+    classDef toolClass fill:#4ecdc4,stroke:#0a7c6e,stroke-width:2px,color:#fff
+    classDef dataClass fill:#ffd93d,stroke:#f5b800,stroke-width:2px,color:#333
+    classDef apiClass fill:#6c5ce7,stroke:#5f3dc4,stroke-width:2px,color:#fff
+    
+    class A1,A2,A3,A4,PIPE agentClass
+    class INSIGHT,IMGOPS,BUFFALO,INSWAP toolClass
+    class TPL,OUT dataClass
+    class API,TR,SR apiClass
+

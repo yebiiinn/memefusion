@@ -1,0 +1,6 @@
+🚀 Starting MemeFusion Backend...
+
+✓ Virtual environment activated
+✓ Starting FastAPI server...
+INFO:     Will watch for changes in these directories: ['/Users/gim-yebin/Desktop/꼬륵만두/무제 폴더/memefusion']
+ERROR:    [Errno 48] Address already in use
